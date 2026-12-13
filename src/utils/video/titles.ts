@@ -10,6 +10,7 @@ export const DEFAULT_OUTLINE_COLOR = '#000000';
 export const DEFAULT_BACKDROP_OPACITY = 0.55;
 const SHADOW_ALPHA = 0.45;
 const EMBOLDEN_WIDTH = 0.045;
+const SYNTHETIC_ITALIC_SHEAR = Math.tan((14 * Math.PI) / 180);
 const MAX_CHARACTER_CODE = 65535;
 const MAX_WORD_CODE = 255;
 
@@ -128,7 +129,7 @@ export const layoutTitle = (title: TitleItem, canvasHeight: number, ctx = measur
   );
   const lineHeight = fontSize * (title.lineHeight ?? DEFAULT_LINE_HEIGHT);
   const textWidth = Math.max(0, ...lines.map(measure));
-  return {
+  const layout = {
     font,
     fontSize,
     lines,
@@ -141,6 +142,20 @@ export const layoutTitle = (title: TitleItem, canvasHeight: number, ctx = measur
     width: Math.ceil(textWidth + padX * 2),
     height: Math.ceil(lines.length * lineHeight + padY * 2),
   };
+  ctx.textAlign = title.align;
+  const anchor = anchorX(title, layout, 0);
+  const stroke = Math.max(outline, (fontSize * EMBOLDEN_WIDTH) / 2);
+  const shear = title.italic ? SYNTHETIC_ITALIC_SHEAR : 0;
+  let overhang = 0;
+  for (const line of lines) {
+    const { actualBoundingBoxLeft, actualBoundingBoxRight, actualBoundingBoxAscent, actualBoundingBoxDescent } =
+      ctx.measureText(line);
+    const left = actualBoundingBoxLeft + Math.max(0, actualBoundingBoxDescent) * shear;
+    const right = actualBoundingBoxRight + Math.max(fontSize, actualBoundingBoxAscent) * shear;
+    overhang = Math.max(overhang, left + stroke - anchor, anchor + right + stroke - layout.width);
+  }
+  const extra = Math.ceil(overhang);
+  return { ...layout, padX: padX + extra, width: layout.width + extra * 2 };
 };
 
 const anchorX = (title: TitleItem, layout: TitleLayout, x: number) =>
