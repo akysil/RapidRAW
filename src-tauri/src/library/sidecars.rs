@@ -486,7 +486,7 @@ async fn update_sidecars_from_images(
             .num_threads(FULL_DECODE_WORKER_THREADS)
             .build()
         {
-            pool.install(|| paths.par_iter().for_each(process));
+            pool.install(|| paths.par_iter().with_max_len(1).for_each(process));
         } else {
             paths.iter().for_each(process);
         }
