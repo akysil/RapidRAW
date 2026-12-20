@@ -75,7 +75,7 @@ pub fn read_from_prefix<T>(
         }
         len *= 4;
     }
-    read(file_bytes, true)
+    catch_unwind(AssertUnwindSafe(|| read(file_bytes, true))).unwrap_or(None)
 }
 
 pub fn extract_embedded_preview(file_bytes: &[u8]) -> Option<DynamicImage> {
